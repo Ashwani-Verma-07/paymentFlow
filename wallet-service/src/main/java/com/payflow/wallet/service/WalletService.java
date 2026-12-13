@@ -4,8 +4,11 @@ import com.payflow.wallet.dto.*;
 import com.payflow.wallet.entity.*;
 import com.payflow.wallet.repository.WalletRepository;
 
+import com.payflow.wallet.repository.WalletTransferRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -15,11 +18,14 @@ import java.util.UUID;
 public class WalletService {
 
     private final WalletRepository walletRepository;
+    private final WalletTransferRepository walletTransferRepository;
 
     public WalletService(
-            WalletRepository walletRepository
+            WalletRepository walletRepository,
+            WalletTransferRepository walletTransferRepository
     ) {
         this.walletRepository = walletRepository;
+        this.walletTransferRepository = walletTransferRepository;
     }
 
     @Transactional
@@ -145,6 +151,195 @@ public class WalletService {
                 wallet.getCurrency(),
                 wallet.getAvailableBalance(),
                 wallet.getStatus().name()
+        );
+    }
+
+
+    @Transactional
+    public TransferResponse transferMoney(
+            String senderUserId,
+            TransferRequest request
+    ) {
+
+        String paymentId = request.paymentId().trim();
+        String sourceId = request.sourceWalletId().trim();
+        String destinationId = request.destinationWalletId().trim();
+        String currency = request.currency().trim().toUpperCase();
+
+        BigDecimal amount = request.amount();
+
+        if (sourceId.equals(destinationId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Source and destination wallets must be different"
+            );
+        }
+
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Transfer amount must be greater than zero"
+            );
+        }
+
+        if (!currency.equals("INR")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Only INR transfers are supported"
+            );
+        }
+
+        // Fast idempotency check.
+        var existingTransfer =
+                walletTransferRepository.findByPaymentId(paymentId);
+
+        if (existingTransfer.isPresent()) {
+            return validateAndReturnExisting(
+                    existingTransfer.get(),
+                    senderUserId,
+                    sourceId,
+                    destinationId,
+                    amount,
+                    currency
+            );
+        }
+
+        // Always lock wallets in the same ID order.
+        String firstId = sourceId.compareTo(destinationId) < 0
+                ? sourceId : destinationId;
+
+        String secondId = sourceId.compareTo(destinationId) < 0
+                ? destinationId : sourceId;
+
+        Wallet firstWallet = walletRepository.findByIdForUpdate(firstId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Wallet not found"
+                ));
+
+        Wallet secondWallet = walletRepository.findByIdForUpdate(secondId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Wallet not found"
+                ));
+
+        Wallet sourceWallet = firstWallet.getId().equals(sourceId)
+                ? firstWallet : secondWallet;
+
+        Wallet destinationWallet = firstWallet.getId().equals(destinationId)
+                ? firstWallet : secondWallet;
+
+        // Check again after locking, in case another request
+        // processed this payment while we were waiting.
+        existingTransfer =
+                walletTransferRepository.findByPaymentId(paymentId);
+
+        if (existingTransfer.isPresent()) {
+            return validateAndReturnExisting(
+                    existingTransfer.get(),
+                    senderUserId,
+                    sourceId,
+                    destinationId,
+                    amount,
+                    currency
+            );
+        }
+
+        // Verify ownership of the source wallet.
+        if (!sourceWallet.getOwnerUserId().equals(senderUserId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You do not own the source wallet"
+            );
+        }
+
+        if (sourceWallet.getStatus() != WalletStatus.ACTIVE
+                || destinationWallet.getStatus() != WalletStatus.ACTIVE) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Both wallets must be active"
+            );
+        }
+
+        if (!sourceWallet.getCurrency().equalsIgnoreCase(currency)
+                || !destinationWallet.getCurrency().equalsIgnoreCase(currency)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Wallet currency does not match transfer currency"
+            );
+        }
+
+        // Check sufficient balance.
+        if (sourceWallet.getAvailableBalance().compareTo(amount) < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Insufficient wallet balance"
+            );
+        }
+
+        // Debit sender.
+        sourceWallet.setAvailableBalance(
+                sourceWallet.getAvailableBalance().subtract(amount)
+        );
+
+        // Credit receiver.
+        destinationWallet.setAvailableBalance(
+                destinationWallet.getAvailableBalance().add(amount)
+        );
+
+        walletRepository.save(sourceWallet);
+        walletRepository.save(destinationWallet);
+
+        // Save the unique payment ID in the same transaction.
+        WalletTransfer transfer = new WalletTransfer();
+
+        transfer.setPaymentId(paymentId);
+        transfer.setSenderUserId(senderUserId);
+        transfer.setSourceWalletId(sourceId);
+        transfer.setDestinationWalletId(destinationId);
+        transfer.setAmount(amount);
+        transfer.setCurrency(currency);
+
+        walletTransferRepository.save(transfer);
+
+        return new TransferResponse(
+                paymentId,
+                "COMPLETED",
+                sourceId,
+                destinationId,
+                amount,
+                currency
+        );
+    }
+
+    private TransferResponse validateAndReturnExisting(
+            WalletTransfer transfer,
+            String senderUserId,
+            String sourceId,
+            String destinationId,
+            BigDecimal amount,
+            String currency
+    ) {
+
+        boolean sameRequest =
+                transfer.getSenderUserId().equals(senderUserId)
+                        && transfer.getSourceWalletId().equals(sourceId)
+                        && transfer.getDestinationWalletId().equals(destinationId)
+                        && transfer.getAmount().compareTo(amount) == 0
+                        && transfer.getCurrency().equals(currency);
+
+        if (!sameRequest) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Payment ID has already been used for a different transfer"
+            );
+        }
+
+        return new TransferResponse(
+                transfer.getPaymentId(),
+                "COMPLETED",
+                transfer.getSourceWalletId(),
+                transfer.getDestinationWalletId(),
+                transfer.getAmount(),
+                transfer.getCurrency()
         );
     }
 }
