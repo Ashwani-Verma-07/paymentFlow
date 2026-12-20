@@ -1,0 +1,300 @@
+
+<div class="transactions-page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h2>Transactions</h2>
+      <p>View and manage all your payment activities.</p>
+    </div>
+
+    <button
+      class="btn btn-outline-primary refresh-btn"
+      (click)="refreshTransactions()"
+      [disabled]="loading">
+      <i class="bi bi-arrow-clockwise me-2"></i>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-card">
+    <div class="summary-icon">
+      <i class="bi bi-arrow-left-right"></i>
+    </div>
+
+    <div>
+      <span>Total Transactions</span>
+      <h3>{{ totalElements }}</h3>
+    </div>
+  </div>
+
+  <!-- Transaction list card -->
+  <div class="transactions-card">
+
+    <div class="transactions-toolbar">
+      <div>
+        <h5>Transaction History</h5>
+        <small>Recently recorded payment activities</small>
+      </div>
+
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search this page..."
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange()">
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="loading">
+      <div class="spinner-border text-primary"></div>
+      <p>Loading transactions...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-state" *ngIf="!loading && errorMessage">
+      <i class="bi bi-exclamation-circle"></i>
+      <p>{{ errorMessage }}</p>
+      <button
+        class="btn btn-primary btn-sm"
+        (click)="refreshTransactions()">
+        Try Again
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div
+      class="table-responsive"
+      *ngIf="!loading && !errorMessage && filteredTransactions.length > 0">
+
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Transaction ID</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr
+            *ngFor="
+              let transaction of filteredTransactions;
+              trackBy: trackByPaymentId
+            ">
+
+            <td>
+              <span class="transaction-id">
+                {{ transaction.paymentId | slice:0:8 }}...
+              </span>
+            </td>
+
+            <td>
+              <span class="description-text">
+                {{ transaction.description || 'Wallet Transfer' }}
+              </span>
+            </td>
+
+            <td>
+              <strong class="amount">
+                {{ transaction.amount | currency:transaction.currency }}
+              </strong>
+            </td>
+
+            <td>
+              <span class="date-text">
+                {{ transaction.createdAt | date:'dd MMM yyyy, hh:mm a' }}
+              </span>
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="getStatusClass(transaction.status)">
+                {{ transaction.status }}
+              </span>
+            </td>
+
+            <td class="text-end">
+              <button
+                class="btn btn-sm btn-light details-btn"
+                (click)="openDetails(transaction)">
+                Details
+                <i class="bi bi-chevron-right ms-1"></i>
+              </button>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty state -->
+    <div
+      class="empty-state"
+      *ngIf="
+        !loading &&
+        !errorMessage &&
+        filteredTransactions.length === 0
+      ">
+
+      <i class="bi bi-receipt"></i>
+
+      <h5>
+        {{ searchTerm ? 'No matching transactions' : 'No transactions yet' }}
+      </h5>
+
+      <p>
+        {{
+          searchTerm
+            ? 'Try another search term.'
+            : 'Your payment history will appear here after your first transfer.'
+        }}
+      </p>
+
+      <a
+        *ngIf="!searchTerm"
+        routerLink="/transfer"
+        class="btn btn-primary">
+        Make a Transfer
+      </a>
+    </div>
+
+    <!-- Pagination -->
+    <div
+      class="pagination-section"
+      *ngIf="!loading && !errorMessage && totalElements > 0">
+
+      <span class="pagination-info">
+        Showing {{ showingFrom }}–{{ showingTo }}
+        of {{ totalElements }} transactions
+      </span>
+
+      <div class="pagination-controls">
+
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          (click)="goToPage(currentPage - 1)"
+          [disabled]="currentPage === 0 || loading">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+
+        <button
+          *ngFor="let page of pageNumbers"
+          class="btn btn-sm page-number"
+          [class.active]="page === currentPage"
+          (click)="goToPage(page)">
+          {{ page + 1 }}
+        </button>
+
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          (click)="goToPage(currentPage + 1)"
+          [disabled]="currentPage >= totalPages - 1 || loading">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Transaction Details Modal -->
+<div
+  class="modal-backdrop-custom"
+  *ngIf="selectedTransaction"
+  (click)="closeDetails()">
+
+  <div
+    class="transaction-modal"
+    (click)="$event.stopPropagation()">
+
+    <div class="modal-header-custom">
+      <div>
+        <h5>Transaction Details</h5>
+        <small>Complete payment information</small>
+      </div>
+
+      <button
+        class="btn-close"
+        aria-label="Close"
+        (click)="closeDetails()">
+      </button>
+    </div>
+
+    <div class="modal-body-custom" *ngIf="selectedTransaction">
+
+      <div class="modal-amount">
+        <span>Transfer Amount</span>
+
+        <h2>
+          {{
+            selectedTransaction.amount
+              | currency:selectedTransaction.currency
+          }}
+        </h2>
+
+        <span
+          class="status-badge"
+          [ngClass]="getStatusClass(selectedTransaction.status)">
+          {{ selectedTransaction.status }}
+        </span>
+      </div>
+
+      <hr>
+
+      <div class="detail-row">
+        <span>Payment ID</span>
+        <strong>{{ selectedTransaction.paymentId }}</strong>
+      </div>
+
+      <div class="detail-row">
+        <span>Source Wallet ID</span>
+        <strong>{{ selectedTransaction.sourceWalletId }}</strong>
+      </div>
+
+      <div class="detail-row">
+        <span>Destination Wallet ID</span>
+        <strong>{{ selectedTransaction.destinationWalletId }}</strong>
+      </div>
+
+      <div class="detail-row">
+        <span>Currency</span>
+        <strong>{{ selectedTransaction.currency }}</strong>
+      </div>
+
+      <div class="detail-row">
+        <span>Description</span>
+        <strong>
+          {{ selectedTransaction.description || 'N/A' }}
+        </strong>
+      </div>
+
+      <div class="detail-row">
+        <span>Created At</span>
+        <strong>
+          {{ selectedTransaction.createdAt | date:'dd MMM yyyy, hh:mm:ss a' }}
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="modal-footer-custom">
+      <button
+        class="btn btn-secondary"
+        (click)="closeDetails()">
+        Close
+      </button>
+    </div>
+
+  </div>
+</div>
+    

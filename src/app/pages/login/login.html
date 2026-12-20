@@ -1,0 +1,67 @@
+
+<div class="auth-container">
+
+  <div class="auth-card">
+
+    <div class="text-center mb-4">
+      <div class="brand-icon">
+        <i class="bi bi-wallet2"></i>
+      </div>
+
+      <h2 class="fw-bold mt-3">PayFlow</h2>
+      <p class="text-muted">Welcome back! Login to your account.</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <form (ngSubmit)="onLogin()" #loginForm="ngForm">
+
+      <div class="mb-3">
+        <label class="form-label">Email Address</label>
+
+        <input
+          type="email"
+          class="form-control"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="Enter your email"
+          required
+          email
+        />
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+
+        <input
+          type="password"
+          class="form-control"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="Enter your password"
+          required
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary w-100 py-2"
+        [disabled]="loading || loginForm.invalid">
+
+        <span *ngIf="!loading">Login to PayFlow</span>
+        <span *ngIf="loading">Please wait...</span>
+
+      </button>
+
+    </form>
+
+    <p class="text-center mt-4 mb-0">
+      Don't have an account?
+      <a routerLink="/register" class="fw-semibold">Register</a>
+    </p>
+
+  </div>
+
+</div>

@@ -1,0 +1,164 @@
+
+<div class="container-fluid py-4 px-4">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">My Wallets</h3>
+      <p class="text-muted mb-0">
+        Manage all your PayFlow wallets.
+      </p>
+    </div>
+
+    <button
+      class="btn btn-primary"
+      (click)="showCreateForm = !showCreateForm">
+      <i class="bi bi-plus-lg me-2"></i>
+      Create Wallet
+    </button>
+  </div>
+
+  <!-- Messages -->
+  <div *ngIf="successMessage" class="alert alert-success">
+    {{ successMessage }}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-danger">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Create Wallet Form -->
+  <div *ngIf="showCreateForm" class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+
+      <h5 class="fw-bold mb-3">Create New Wallet</h5>
+
+      <form (ngSubmit)="createWallet()">
+
+        <div class="row">
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Wallet Type</label>
+
+            <select
+              class="form-select"
+              name="walletType"
+              [(ngModel)]="walletType"
+              required>
+
+              <option value="PERSONAL">Personal</option>
+              <option value="ORGANIZATION">Organization</option>
+              <option value="VENDOR">Vendor</option>
+
+            </select>
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Currency</label>
+
+            <select
+              class="form-select"
+              name="currency"
+              [(ngModel)]="currency"
+              required>
+
+              <option value="INR">INR - Indian Rupee</option>
+
+            </select>
+          </div>
+
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="creating">
+
+          {{ creating ? 'Creating...' : 'Create Wallet' }}
+
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-light ms-2"
+          (click)="showCreateForm = false">
+          Cancel
+        </button>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary"></div>
+    <p class="text-muted mt-2">Loading wallets...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div
+    *ngIf="!loading && wallets.length === 0"
+    class="text-center py-5">
+
+    <i class="bi bi-wallet2 display-3 text-muted"></i>
+    <h5 class="mt-3">No wallets available</h5>
+    <p class="text-muted">
+      Create your first wallet to get started.
+    </p>
+
+  </div>
+
+  <!-- Wallet Cards -->
+  <div class="row g-4" *ngIf="!loading && wallets.length > 0">
+
+    <div
+      class="col-md-6 col-xl-4"
+      *ngFor="let wallet of wallets">
+
+      <div class="wallet-card h-100">
+
+        <div class="d-flex justify-content-between align-items-center">
+
+          <span class="wallet-type">
+            {{ wallet.walletType }}
+          </span>
+
+          <span
+            class="badge"
+            [ngClass]="wallet.status === 'ACTIVE'
+              ? 'bg-success'
+              : 'bg-secondary'">
+
+            {{ wallet.status }}
+
+          </span>
+
+        </div>
+
+        <div class="mt-4">
+          <small>Available Balance</small>
+
+          <h2 class="fw-bold mt-1">
+            {{ wallet.availableBalance
+              | currency:wallet.currency:'symbol':'1.2-2' }}
+          </h2>
+        </div>
+
+        <hr>
+
+        <div>
+          <small>Wallet Number</small>
+          <p class="fw-semibold mb-1">
+            {{ wallet.walletNumber }}
+          </p>
+        </div>
+
+        <small>{{ wallet.currency }} Wallet</small>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

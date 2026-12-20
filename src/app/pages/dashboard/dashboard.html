@@ -1,0 +1,169 @@
+<div class="dashboard-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="bi bi-wallet2"></i>
+      <span>PayFlow</span>
+    </div>
+
+    <div class="menu-label">MENU</div>
+
+    <a routerLink="/dashboard" class="menu-item active">
+      <i class="bi bi-grid"></i>
+      Dashboard
+    </a>
+
+    <a routerLink="/wallets" class="menu-item">
+      <i class="bi bi-wallet"></i>
+      My Wallets
+    </a>
+
+    <a routerLink="/transfer" class="menu-item">
+      <i class="bi bi-arrow-left-right"></i>
+      Transfer Money
+    </a>
+
+    <a routerLink="/transactions" class="menu-item">
+      <i class="bi bi-clock-history"></i>
+      Transactions
+    </a>
+    <a routerLink="/notifications" routerLinkActive="active" class="menu-item">
+      <i class="bi bi-bell"></i>
+      <span>Notifications</span>
+    </a>
+
+    <a routerLink="/profile" routerLinkActive="active" class="menu-item">
+      <i class="bi bi-person-circle"></i>
+      <span>My Profile</span>
+    </a>
+
+    <div class="sidebar-bottom">
+      <button class="logout-btn" (click)="logout()">
+        <i class="bi bi-box-arrow-right"></i>
+        Logout
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="topbar">
+      <div>
+        <h4>Dashboard</h4>
+        <p class="text-muted mb-0">Manage your money in one place.</p>
+      </div>
+
+      <div class="user-info">
+        <div class="user-avatar">
+          {{ user?.fullName?.charAt(0) || 'U' }}
+        </div>
+
+        <div>
+          <strong>{{ user?.fullName }}</strong>
+          <small>{{ user?.role }}</small>
+        </div>
+      </div>
+    </header>
+
+    <section class="welcome-section">
+      <h3>Welcome back, {{ user?.fullName }}!</h3>
+      <p>Here's an overview of your PayFlow account.</p>
+    </section>
+
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+      <button class="btn btn-sm btn-outline-danger ms-2" (click)="loadWallets()">Retry</button>
+    </div>
+
+    <!-- Summary Cards -->
+    <section class="summary-grid">
+      <div class="summary-card balance-card">
+        <div class="card-icon">
+          <i class="bi bi-currency-rupee"></i>
+        </div>
+
+        <p>Total INR Balance</p>
+
+        <h2>
+          {{ loading ? 'Loading...' : (totalBalance | currency: 'INR' : 'symbol' : '1.2-2') }}
+        </h2>
+
+        <small>Across your INR wallets</small>
+      </div>
+
+      <div class="summary-card">
+        <div class="card-icon blue">
+          <i class="bi bi-wallet2"></i>
+        </div>
+
+        <p>Total Wallets</p>
+        <h2>{{ loading ? '...' : wallets.length }}</h2>
+        <small>Your registered wallets</small>
+      </div>
+    </section>
+
+    <!-- Quick Actions -->
+    <section class="content-section">
+      <div class="section-heading">
+        <h5>Quick Actions</h5>
+      </div>
+
+      <div class="quick-actions">
+        <a routerLink="/wallets" class="action-card">
+          <i class="bi bi-plus-circle"></i>
+          <span>Create Wallet</span>
+        </a>
+
+        <a routerLink="/transfer" class="action-card">
+          <i class="bi bi-send"></i>
+          <span>Transfer Money</span>
+        </a>
+
+        <a routerLink="/transactions" class="action-card">
+          <i class="bi bi-receipt"></i>
+          <span>View Transactions</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Wallet List -->
+    <section class="content-section">
+      <div class="section-heading">
+        <h5>My Wallets</h5>
+
+        <a routerLink="/wallets" class="view-all">
+          View all
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div *ngIf="loading" class="text-muted py-4">Loading your wallets...</div>
+
+      <div *ngIf="!loading && wallets.length === 0" class="empty-state">
+        <i class="bi bi-wallet2"></i>
+        <h6>No wallets found</h6>
+        <p>Create your first wallet to get started.</p>
+        <a routerLink="/wallets" class="btn btn-primary"> Create Wallet </a>
+      </div>
+
+      <div class="wallet-grid" *ngIf="!loading && wallets.length > 0">
+        <div class="wallet-card" *ngFor="let wallet of wallets">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="wallet-type">{{ wallet.walletType }}</span>
+            <span class="status" [class.active-status]="wallet.status === 'ACTIVE'">
+              {{ wallet.status }}
+            </span>
+          </div>
+
+          <h4>
+            {{ wallet.availableBalance | currency: wallet.currency : 'symbol' : '1.2-2' }}
+          </h4>
+
+          <p>{{ wallet.walletNumber }}</p>
+
+          <small>{{ wallet.currency }} Wallet</small>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>

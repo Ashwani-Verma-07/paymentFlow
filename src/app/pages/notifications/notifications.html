@@ -1,0 +1,126 @@
+
+<div class="notifications-page">
+
+  <div class="page-header">
+    <div>
+      <h2>Notifications</h2>
+      <p>Stay updated with your PayFlow activities.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        class="btn btn-outline-primary"
+        (click)="markAllAsRead()"
+        [disabled]="unreadCount === 0">
+        <i class="bi bi-check2-all me-2"></i>
+        Mark all as read
+      </button>
+
+      <button
+        class="btn btn-outline-danger"
+        (click)="clearAll()"
+        [disabled]="notifications.length === 0">
+        <i class="bi bi-trash me-2"></i>
+        Clear all
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="notification-summary">
+    <div class="summary-icon">
+      <i class="bi bi-bell"></i>
+    </div>
+    <div>
+      <span>Unread Notifications</span>
+      <h3>{{ unreadCount }}</h3>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-section">
+    <button
+      *ngFor="let filter of ['ALL', 'UNREAD', 'SUCCESS', 'FAILED', 'PENDING', 'INFO']"
+      class="filter-btn"
+      [class.active]="activeFilter === filter"
+      (click)="setFilter(filter)">
+      {{ filter === 'ALL' ? 'All' : filter === 'UNREAD' ? 'Unread' : filter }}
+    </button>
+  </div>
+
+  <!-- Notification List -->
+  <div class="notifications-card">
+
+    <div
+      class="notification-item"
+      *ngFor="let notification of filteredNotifications"
+      [class.unread]="!notification.read">
+
+      <div
+        class="notification-icon"
+        [ngClass]="getIconClass(notification.type)">
+        <i class="bi" [ngClass]="getIcon(notification.type)"></i>
+      </div>
+
+      <div class="notification-content">
+        <div class="notification-title-row">
+          <h6>{{ notification.title }}</h6>
+          <span class="unread-dot" *ngIf="!notification.read"></span>
+        </div>
+
+        <p>{{ notification.message }}</p>
+
+        <small>
+          <i class="bi bi-clock me-1"></i>
+          {{ notification.date | date:'dd MMM yyyy, hh:mm a' }}
+        </small>
+      </div>
+
+      <div class="notification-actions">
+        <button
+          *ngIf="!notification.read"
+          class="btn btn-sm btn-light"
+          title="Mark as read"
+          (click)="markAsRead(notification)">
+          <i class="bi bi-check2"></i>
+        </button>
+
+        <button
+          class="btn btn-sm btn-light text-danger"
+          title="Delete notification"
+          (click)="deleteNotification(notification.id)">
+          <i class="bi bi-trash"></i>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Empty State -->
+    <div
+      class="empty-state"
+      *ngIf="filteredNotifications.length === 0">
+
+      <i class="bi bi-bell-slash"></i>
+
+      <h5>No notifications found</h5>
+
+      <p>
+        {{
+          activeFilter === 'UNREAD'
+            ? 'You have no unread notifications.'
+            : 'Your notifications will appear here.'
+        }}
+      </p>
+
+      <button
+        *ngIf="activeFilter !== 'ALL'"
+        class="btn btn-outline-primary btn-sm"
+        (click)="setFilter('ALL')">
+        View All
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

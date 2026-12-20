@@ -1,0 +1,33 @@
+
+.wallet-card {
+  background: white;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid #edf0f5;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wallet-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.wallet-type {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #3454a4;
+}
+
+.wallet-card h2 {
+  color: #172033;
+}
+
+.wallet-card small {
+  color: #7c8495;
+}
+
+.wallet-card hr {
+  border-color: #edf0f5;
+}

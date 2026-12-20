@@ -1,0 +1,175 @@
+
+<div class="profile-page">
+
+  <div class="page-header">
+    <div>
+      <h2>My Profile</h2>
+      <p>Manage your personal account information.</p>
+    </div>
+
+    <button class="btn btn-outline-danger" (click)="logout()">
+      <i class="bi bi-box-arrow-right me-2"></i>
+      Logout
+    </button>
+  </div>
+
+  <!-- Profile Card -->
+  <div class="profile-card">
+
+    <div class="profile-avatar">
+      {{ initials }}
+    </div>
+
+    <div class="profile-heading">
+      <h3>{{ user?.fullName }}</h3>
+      <p>{{ user?.email }}</p>
+      <span class="role-badge">
+        {{ user?.role || 'CUSTOMER' }}
+      </span>
+    </div>
+
+  </div>
+
+  <!-- Account Statistics -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <i class="bi bi-wallet2"></i>
+      </div>
+      <div>
+        <span>Total Wallets</span>
+        <h3>{{ wallets.length }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <span>Active Wallets</span>
+        <h3>{{ activeWallets }}</h3>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon purple">
+        <i class="bi bi-currency-rupee"></i>
+      </div>
+      <div>
+        <span>Total INR Balance</span>
+        <h3>{{ totalBalance | currency:'INR':'symbol':'1.2-2' }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="spinner-border text-primary"></div>
+    <p>Loading account information...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="alert alert-warning" *ngIf="!loading && errorMessage">
+    {{ errorMessage }}
+    <button class="btn btn-sm btn-outline-primary ms-2" (click)="loadWallets()">
+      Retry
+    </button>
+  </div>
+
+  <!-- Personal Information -->
+  <div class="information-card">
+    <div class="section-header">
+      <div>
+        <h5>Personal Information</h5>
+        <p>Your registered account details</p>
+      </div>
+      <i class="bi bi-person-circle"></i>
+    </div>
+
+    <div class="information-grid">
+
+      <div class="information-item">
+        <label>Full Name</label>
+        <strong>{{ user?.fullName || 'N/A' }}</strong>
+      </div>
+
+      <div class="information-item">
+        <label>Email Address</label>
+        <strong>{{ user?.email || 'N/A' }}</strong>
+      </div>
+
+      <div class="information-item">
+        <label>User ID</label>
+        <strong class="user-id">{{ user?.userId || 'N/A' }}</strong>
+      </div>
+
+      <div class="information-item">
+        <label>Account Role</label>
+        <strong>{{ user?.role || 'CUSTOMER' }}</strong>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Wallet Information -->
+  <div class="information-card">
+    <div class="section-header">
+      <div>
+        <h5>My Wallets</h5>
+        <p>Your registered PayFlow wallets</p>
+      </div>
+      <a routerLink="/wallets" class="btn btn-sm btn-outline-primary">
+        Manage Wallets
+      </a>
+    </div>
+
+    <div class="wallet-list" *ngIf="!loading && wallets.length > 0">
+
+      <div class="wallet-item" *ngFor="let wallet of wallets">
+
+        <div class="wallet-icon">
+          <i class="bi bi-wallet2"></i>
+        </div>
+
+        <div class="wallet-details">
+          <strong>{{ wallet.walletType }} Wallet</strong>
+          <span>{{ wallet.walletNumber }}</span>
+        </div>
+
+        <div class="wallet-balance">
+          <strong>{{ wallet.availableBalance | currency:wallet.currency }}</strong>
+          <span [class.active-status]="wallet.status === 'ACTIVE'">
+            {{ wallet.status }}
+          </span>
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="empty-wallets" *ngIf="!loading && wallets.length === 0 && !errorMessage">
+      <i class="bi bi-wallet"></i>
+      <p>You haven't created any wallets yet.</p>
+      <a routerLink="/wallets" class="btn btn-primary btn-sm">
+        Create Wallet
+      </a>
+    </div>
+
+  </div>
+
+  <!-- Security -->
+  <div class="security-card">
+    <div class="security-icon">
+      <i class="bi bi-shield-lock"></i>
+    </div>
+
+    <div>
+      <h6>Account Security</h6>
+      <p>Your account uses JWT-based authentication to secure API requests.</p>
+    </div>
+  </div>
+
+</div>

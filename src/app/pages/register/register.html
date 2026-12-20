@@ -1,0 +1,92 @@
+
+<div class="auth-container">
+
+  <div class="auth-card">
+
+    <div class="text-center mb-4">
+      <div class="brand-icon">
+        <i class="bi bi-wallet2"></i>
+      </div>
+
+      <h2 class="fw-bold mt-3">Create Account</h2>
+      <p class="text-muted">Join PayFlow and manage your money.</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <form (ngSubmit)="onRegister()" #registerForm="ngForm">
+
+      <div class="mb-3">
+        <label class="form-label">Full Name *</label>
+        <input
+          type="text"
+          class="form-control"
+          name="fullName"
+          [(ngModel)]="fullName"
+          placeholder="Enter your full name"
+          maxlength="100"
+          required
+        />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Email Address *</label>
+        <input
+          type="email"
+          class="form-control"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="Enter your email"
+          maxlength="150"
+          required
+          email
+        />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Password *</label>
+        <input
+          type="password"
+          class="form-control"
+          name="password"
+          [(ngModel)]="password"
+          placeholder="Minimum 8 characters"
+          minlength="8"
+          maxlength="72"
+          required
+        />
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label">Phone Number</label>
+        <input
+          type="tel"
+          class="form-control"
+          name="phone"
+          [(ngModel)]="phone"
+          placeholder="Enter phone number"
+          maxlength="15"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary w-100 py-2"
+        [disabled]="loading || registerForm.invalid">
+
+        {{ loading ? 'Creating account...' : 'Create Account' }}
+
+      </button>
+
+    </form>
+
+    <p class="text-center mt-4 mb-0">
+      Already have an account?
+      <a routerLink="/login" class="fw-semibold">Login</a>
+    </p>
+
+  </div>
+
+</div>
