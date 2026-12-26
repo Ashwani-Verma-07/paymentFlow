@@ -1,8 +1,5 @@
-
 <div class="auth-container">
-
   <div class="auth-card">
-
     <div class="text-center mb-4">
       <div class="brand-icon">
         <i class="bi bi-wallet2"></i>
@@ -16,8 +13,11 @@
       {{ errorMessage }}
     </div>
 
-    <form (ngSubmit)="onRegister()" #registerForm="ngForm">
+    <div *ngIf="successMessage" class="alert alert-success">
+      {{ successMessage }}
+    </div>
 
+    <form (ngSubmit)="onRegister()" #registerForm="ngForm">
       <div class="mb-3">
         <label class="form-label">Full Name *</label>
         <input
@@ -25,7 +25,7 @@
           class="form-control"
           name="fullName"
           [(ngModel)]="fullName"
-          placeholder="Enter your full name"
+          placeholder="Enter full name"
           maxlength="100"
           required
         />
@@ -38,10 +38,9 @@
           class="form-control"
           name="email"
           [(ngModel)]="email"
-          placeholder="Enter your email"
+          placeholder="Enter email"
           maxlength="150"
           required
-          email
         />
       </div>
 
@@ -52,7 +51,7 @@
           class="form-control"
           name="password"
           [(ngModel)]="password"
-          placeholder="Minimum 8 characters"
+          placeholder="Enter password"
           minlength="8"
           maxlength="72"
           required
@@ -66,27 +65,32 @@
           class="form-control"
           name="phone"
           [(ngModel)]="phone"
-          placeholder="Enter phone number"
-          maxlength="15"
+          placeholder="10-digit mobile number"
+          maxlength="10"
         />
       </div>
 
+      <div class="mb-3">
+        <label class="form-label">Account Type</label>
+
+        <select class="form-select" name="role" [(ngModel)]="role" required>
+          <option value="CUSTOMER">Personal Account</option>
+          <option value="VENDOR">Vendor Account</option>
+          <option value="ORGANIZATION">Organization Account</option>
+        </select>
+      </div>
       <button
         type="submit"
         class="btn btn-primary w-100 py-2"
-        [disabled]="loading || registerForm.invalid">
-
+        [disabled]="loading || registerForm.invalid"
+      >
         {{ loading ? 'Creating account...' : 'Create Account' }}
-
       </button>
-
     </form>
 
     <p class="text-center mt-4 mb-0">
       Already have an account?
       <a routerLink="/login" class="fw-semibold">Login</a>
     </p>
-
   </div>
-
 </div>

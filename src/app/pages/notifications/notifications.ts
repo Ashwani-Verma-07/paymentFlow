@@ -1,64 +1,51 @@
-
-import { Component } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
-
-interface Notification {
-  id: number;
-  title: string;
-  message: string;
-  type: 'SUCCESS' | 'FAILED' | 'PENDING' | 'INFO';
-  date: Date;
-  read: boolean;
-}
+import {
+  NotificationService,
+  AppNotification
+} from '../../core/services/notification';
 
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './notifications.html',
   styleUrl: './notifications.css'
 })
-export class NotificationsComponent {
+export class NotificationsComponent implements OnInit {
 
   activeFilter = 'ALL';
+  notifications: AppNotification[] = [];
+  loading = false;
+  errorMessage = '';
 
-  notifications: Notification[] = [];
+  constructor(private notificationService: NotificationService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
-  constructor() {
+  ngOnInit(): void {
     this.loadNotifications();
   }
 
   loadNotifications(): void {
-    const saved = localStorage.getItem('payflow_notifications');
+    this.loading = true;
+    this.errorMessage = '';
 
-    if (saved) {
-      this.notifications = JSON.parse(saved);
-      return;
-    }
-
-    this.notifications = [
-      {
-        id: 1,
-        title: 'Welcome to PayFlow',
-        message: 'Your PayFlow account is ready to use.',
-        type: 'INFO',
-        date: new Date(),
-        read: false
+    this.notificationService.getNotifications().subscribe({
+      next: (response) => {
+        this.notifications = response;
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.errorMessage = 'Unable to load notifications.';
+        this.loading = false;
+        this.cdr.detectChanges();
       }
-    ];
-
-    this.saveNotifications();
+    });
   }
 
-  private saveNotifications(): void {
-    localStorage.setItem(
-      'payflow_notifications',
-      JSON.stringify(this.notifications)
-    );
-  }
-
-  get filteredNotifications(): Notification[] {
+  get filteredNotifications(): AppNotification[] {
     if (this.activeFilter === 'ALL') {
       return this.notifications;
     }
@@ -78,24 +65,40 @@ export class NotificationsComponent {
     this.activeFilter = filter;
   }
 
-  markAsRead(notification: Notification): void {
-    notification.read = true;
-    this.saveNotifications();
+  markAsRead(notification: AppNotification): void {
+    if (notification.read) return;
+
+    this.notificationService.markAsRead(notification.id).subscribe({
+      next: () => notification.read = true,
+      error: () => this.errorMessage = 'Unable to update notification.'
+    });
   }
 
   markAllAsRead(): void {
-    this.notifications.forEach(n => n.read = true);
-    this.saveNotifications();
+    this.notificationService.markAllAsRead().subscribe({
+      next: () => {
+        this.notifications.forEach(n => n.read = true);
+        this.cdr.detectChanges();
+      },
+      error: () => this.errorMessage = 'Unable to update notifications.'
+    });
   }
 
   deleteNotification(id: number): void {
-    this.notifications = this.notifications.filter(n => n.id !== id);
-    this.saveNotifications();
+    this.notificationService.deleteNotification(id).subscribe({
+      next: () => {
+        this.notifications = this.notifications.filter(n => n.id !== id);
+        this.cdr.detectChanges();
+      },
+      error: () => this.errorMessage = 'Unable to delete notification.'
+    });
   }
 
   clearAll(): void {
-    this.notifications = [];
-    this.saveNotifications();
+    this.notificationService.clearAll().subscribe({
+      next: () => this.notifications = [],
+      error: () => this.errorMessage = 'Unable to clear notifications.'
+    });
   }
 
   getIcon(type: string): string {

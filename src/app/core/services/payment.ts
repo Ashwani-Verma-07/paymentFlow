@@ -1,6 +1,6 @@
 
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 export interface CreatePaymentRequest {
@@ -22,6 +22,16 @@ export interface PaymentResponse {
   createdAt: string;
 }
 
+export interface RecipientResponse {
+  userId: string;
+  fullName: string;
+  email: string;
+  walletId: string;
+  walletNumber: string;
+  walletType: string;
+  currency: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -30,6 +40,15 @@ export class PaymentService {
   private readonly apiUrl = '/api/payments';
 
   constructor(private http: HttpClient) {}
+
+  lookupRecipient(email: string): Observable<RecipientResponse> {
+    const params = new HttpParams().set('email', email.trim());
+
+    return this.http.get<RecipientResponse>(
+      `${this.apiUrl}/recipients/lookup`,
+      { params }
+    );
+  }
 
   createTransfer(
     data: CreatePaymentRequest,

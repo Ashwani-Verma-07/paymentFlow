@@ -88,6 +88,7 @@ export class WalletsComponent implements OnInit {
 
         this.walletType = 'PERSONAL';
         this.currency = 'INR';
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Wallet creation failed:', error);
@@ -95,6 +96,7 @@ export class WalletsComponent implements OnInit {
         this.errorMessage = error.error?.message || 'Unable to create wallet.';
 
         this.creating = false;
+        this.cdr.detectChanges();
       },
     });
   }

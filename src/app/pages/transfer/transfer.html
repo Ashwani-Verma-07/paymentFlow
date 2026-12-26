@@ -1,6 +1,4 @@
-
 <div class="transfer-page">
-
   <!-- Header -->
   <div class="page-header">
     <div>
@@ -26,12 +24,9 @@
   </div>
 
   <div class="transfer-layout">
-
     <!-- Transfer Form -->
     <div class="transfer-main">
-
       <div class="transfer-card">
-
         <div class="card-heading">
           <div class="heading-icon">
             <i class="bi bi-send"></i>
@@ -48,24 +43,19 @@
           <p class="text-muted mt-2">Loading your wallets...</p>
         </div>
 
-        <div
-          *ngIf="!loadingWallets && availableWallets.length === 0"
-          class="empty-wallet">
-
+        <div *ngIf="!loadingWallets && availableWallets.length === 0" class="empty-wallet">
           <i class="bi bi-wallet2"></i>
           <h5>No active INR wallets</h5>
           <p>Create an active INR wallet before transferring money.</p>
 
-          <a routerLink="/wallets" class="btn btn-primary">
-            Go to My Wallets
-          </a>
+          <a routerLink="/wallets" class="btn btn-primary"> Go to My Wallets </a>
         </div>
 
         <form
           *ngIf="!loadingWallets && availableWallets.length > 0"
           #transferForm="ngForm"
-          (ngSubmit)="reviewTransfer()">
-
+          (ngSubmit)="reviewTransfer()"
+        >
           <!-- Source Wallet -->
           <div class="form-section">
             <label class="form-label">From Wallet</label>
@@ -75,32 +65,26 @@
               name="sourceWalletId"
               [(ngModel)]="selectedWalletId"
               [disabled]="!!pendingTransfer || submitting"
-              required>
-
+              required
+            >
               <option value="" disabled>Select source wallet</option>
 
-              <option
-                *ngFor="let wallet of availableWallets"
-                [value]="wallet.walletId">
-
-                {{ wallet.walletType }} -
-                {{ wallet.walletNumber }} -
-                {{ wallet.availableBalance | currency:'INR':'symbol':'1.2-2' }}
-
+              <option *ngFor="let wallet of availableWallets" [value]="wallet.walletId">
+                {{ wallet.walletType }} - {{ wallet.walletNumber }} -
+                {{ wallet.availableBalance | currency: 'INR' : 'symbol' : '1.2-4' }}
               </option>
             </select>
 
             <div *ngIf="sourceWallet" class="wallet-balance">
               <span>Available balance</span>
               <strong>
-                {{ sourceWallet.availableBalance
-                  | currency:'INR':'symbol':'1.2-2' }}
+                {{ sourceWallet.availableBalance | currency: 'INR' : 'symbol' : '1.2-4' }}
               </strong>
             </div>
           </div>
 
           <!-- Destination Wallet -->
-          <div class="form-section">
+          <!-- <div class="form-section">
             <label class="form-label">Destination Wallet ID</label>
 
             <input
@@ -110,11 +94,81 @@
               [(ngModel)]="destinationWalletId"
               placeholder="Enter recipient wallet ID"
               [disabled]="!!pendingTransfer || submitting"
-              required />
+              required
+            />
+
+            <small class="form-hint"> Enter the recipient's PayFlow wallet ID. </small>
+          </div> -->
+
+          <!-- Recipient Lookup -->
+          <div class="form-section">
+            <label class="form-label">Recipient Email</label>
+
+            <div class="input-group">
+              <input
+                type="email"
+                class="form-control"
+                name="recipientEmail"
+                [(ngModel)]="recipientEmail"
+                placeholder="Enter recipient email"
+                [disabled]="!!pendingTransfer || submitting || lookingUpRecipient"
+                (ngModelChange)="recipient = null; destinationWalletId = ''"
+                required
+              />
+
+              <button
+                type="button"
+                class="btn btn-primary"
+                (click)="lookupRecipient()"
+                [disabled]="
+                  !recipientEmail.trim() || lookingUpRecipient || !!pendingTransfer || submitting
+                "
+              >
+                <span *ngIf="lookingUpRecipient" class="spinner-border spinner-border-sm me-1">
+                </span>
+
+                {{ lookingUpRecipient ? 'Searching...' : 'Find Recipient' }}
+              </button>
+            </div>
 
             <small class="form-hint">
-              Enter the recipient's PayFlow wallet ID.
+              Enter the recipient's registered PayFlow email address.
             </small>
+
+            <!-- Recipient Details -->
+            <div *ngIf="recipient" class="recipient-card mt-3">
+              <div class="d-flex align-items-center gap-3">
+                <div class="recipient-avatar">
+                  <i class="bi bi-person-fill"></i>
+                </div>
+
+                <div class="flex-grow-1">
+                  <h6 class="mb-1">{{ recipient.fullName }}</h6>
+                  <small class="text-muted">{{ recipient.email }}</small>
+                </div>
+
+                <span class="badge bg-success"> Verified </span>
+              </div>
+
+              <hr />
+
+              <div class="recipient-details">
+                <div>
+                  <span>Wallet Number</span>
+                  <strong>{{ recipient.walletNumber }}</strong>
+                </div>
+
+                <div>
+                  <span>Wallet Type</span>
+                  <strong>{{ recipient.walletType }}</strong>
+                </div>
+
+                <div>
+                  <span>Currency</span>
+                  <strong>{{ recipient.currency }}</strong>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Amount -->
@@ -134,12 +188,11 @@
                 step="0.0001"
                 placeholder="0.00"
                 [disabled]="!!pendingTransfer || submitting"
-                required />
+                required
+              />
             </div>
 
-            <small class="form-hint">
-              Minimum ₹0.01. Maximum 4 decimal places.
-            </small>
+            <small class="form-hint"> Minimum ₹0.01. Maximum 4 decimal places. </small>
           </div>
 
           <!-- Description -->
@@ -156,54 +209,38 @@
               rows="3"
               maxlength="255"
               placeholder="What's this transfer for?"
-              [disabled]="!!pendingTransfer || submitting">
+              [disabled]="!!pendingTransfer || submitting"
+            >
             </textarea>
 
-            <small class="form-hint">
-              {{ description.length }}/255 characters
-            </small>
+            <small class="form-hint"> {{ description.length }}/255 characters </small>
           </div>
 
           <!-- Submit -->
           <button
             type="submit"
             class="btn btn-primary transfer-button"
-            [disabled]="
-              transferForm.invalid ||
-              submitting ||
-              !!pendingTransfer
-            ">
-
+            [disabled]="transferForm.invalid || submitting || !!pendingTransfer"
+          >
             Review Transfer
             <i class="bi bi-arrow-right ms-2"></i>
-
           </button>
-
         </form>
 
         <!-- Retry same request -->
         <div *ngIf="pendingTransfer && !submitting" class="retry-panel">
-
           <p>
-            The previous request did not return a confirmed result.
-            Retry the same transfer using its original idempotency key.
+            The previous request did not return a confirmed result. Retry the same transfer using
+            its original idempotency key.
           </p>
 
-          <button
-            class="btn btn-warning w-100"
-            (click)="retryTransfer()">
-
+          <button class="btn btn-warning w-100" (click)="retryTransfer()">
             <i class="bi bi-arrow-repeat me-2"></i>
             Retry Same Transfer
-
           </button>
 
-          <button
-            class="btn btn-outline-secondary w-100 mt-2"
-            (click)="startNewTransfer()">
-
+          <button class="btn btn-outline-secondary w-100 mt-2" (click)="startNewTransfer()">
             Start a New Transfer
-
           </button>
         </div>
 
@@ -212,13 +249,11 @@
           <p class="mt-2 mb-0">Processing your transfer...</p>
           <small>Please don't submit another transfer.</small>
         </div>
-
       </div>
     </div>
 
     <!-- Information Panel -->
     <div class="transfer-sidebar">
-
       <div class="info-card">
         <div class="info-icon">
           <i class="bi bi-shield-check"></i>
@@ -226,8 +261,8 @@
 
         <h5>Secure Transfers</h5>
         <p>
-          PayFlow uses authenticated requests and idempotency
-          protection to help prevent duplicate transfers.
+          PayFlow uses authenticated requests and idempotency protection to help prevent duplicate
+          transfers.
         </p>
       </div>
 
@@ -245,43 +280,50 @@
           <li>Check transaction status after submission.</li>
         </ul>
       </div>
-
     </div>
-
   </div>
 
   <!-- Confirmation Modal -->
   <div *ngIf="showConfirmation" class="modal-backdrop-custom">
-
     <div class="confirmation-modal">
-
       <div class="confirmation-icon">
         <i class="bi bi-arrow-left-right"></i>
       </div>
 
       <h4>Confirm Transfer</h4>
-      <p class="text-muted">
-        Please review the details before proceeding.
-      </p>
+      <p class="text-muted">Please review the details before proceeding.</p>
 
       <div class="confirmation-details">
-
         <div>
           <span>From</span>
           <strong>{{ sourceWallet?.walletNumber }}</strong>
         </div>
 
-        <div>
+        <!-- <div>
           <span>To Wallet ID</span>
           <strong class="destination-id">
             {{ destinationWalletId }}
           </strong>
+        </div> -->
+        <div>
+          <span>Recipient</span>
+          <strong>{{ recipient?.fullName }}</strong>
+        </div>
+
+        <div>
+          <span>Email</span>
+          <strong>{{ recipient?.email }}</strong>
+        </div>
+
+        <div>
+          <span>Wallet</span>
+          <strong>{{ recipient?.walletNumber }}</strong>
         </div>
 
         <div>
           <span>Amount</span>
           <strong>
-            {{ amount | currency:'INR':'symbol':'1.2-4' }}
+            {{ amount | currency: 'INR' : 'symbol' : '1.2-4' }}
           </strong>
         </div>
 
@@ -289,47 +331,40 @@
           <span>Description</span>
           <strong>{{ description || 'Not provided' }}</strong>
         </div>
-
       </div>
 
       <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-light flex-fill" (click)="showConfirmation = false">Cancel</button>
 
-        <button
-          class="btn btn-light flex-fill"
-          (click)="showConfirmation = false">
-          Cancel
-        </button>
-
-        <button
-          class="btn btn-primary flex-fill"
-          (click)="confirmTransfer()">
+        <button class="btn btn-primary flex-fill" (click)="confirmTransfer()">
           Confirm & Send
         </button>
-
       </div>
-
     </div>
-
   </div>
 
   <!-- Payment Result -->
-  <div *ngIf="paymentResult" class="result-card">
+   <!-- Transfer Result Overlay -->
+<div *ngIf="paymentResult" class="result-overlay" (click)="paymentResult = null">
+  <div class="result-modal" (click)="$event.stopPropagation()">
+
+    <button
+      type="button"
+      class="result-close"
+      aria-label="Close"
+      (click)="paymentResult = null">
+      &times;
+    </button>
 
     <div class="result-heading">
       <h5>Transfer Result</h5>
-
-      <span
-        class="result-status"
-        [ngClass]="getStatusClass(paymentResult.status)">
-
+      <span class="result-status" [ngClass]="getStatusClass(paymentResult.status)">
         {{ paymentResult.status }}
-
       </span>
     </div>
 
     <div class="result-amount">
-      {{ paymentResult.amount
-        | currency:paymentResult.currency:'symbol':'1.2-4' }}
+      {{ paymentResult.amount | currency: paymentResult.currency : 'symbol' : '1.2-4' }}
     </div>
 
     <p class="text-muted text-center">
@@ -337,7 +372,6 @@
     </p>
 
     <div class="result-details">
-
       <div>
         <span>Payment ID</span>
         <strong>{{ paymentResult.paymentId }}</strong>
@@ -355,17 +389,12 @@
 
       <div>
         <span>Created At</span>
-        <strong>{{ paymentResult.createdAt | date:'medium' }}</strong>
+        <strong>{{ paymentResult.createdAt | date: 'medium' }}</strong>
       </div>
-
     </div>
 
-    <button
-      class="btn btn-primary w-100 mt-3"
-      (click)="startNewTransfer()">
-
+    <button class="btn btn-primary w-100 mt-3" (click)="startNewTransfer()">
       Make Another Transfer
-
     </button>
 
     <a routerLink="/transactions" class="transactions-link">
@@ -374,5 +403,5 @@
     </a>
 
   </div>
-
 </div>
+ </div>

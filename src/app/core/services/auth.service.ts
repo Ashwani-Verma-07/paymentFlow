@@ -1,4 +1,3 @@
-
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
@@ -26,38 +25,36 @@ export interface AuthResponse {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
-
   private readonly apiUrl = '/api/auth';
 
   constructor(private http: HttpClient) {}
 
   register(data: RegisterRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(
-      `${this.apiUrl}/register`, data
-    ).pipe(
-      tap(response => this.saveSession(response))
-    );
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}/register`, data)
+      .pipe(tap((response) => this.saveSession(response)));
   }
 
   login(data: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(
-      `${this.apiUrl}/login`, data
-    ).pipe(
-      tap(response => this.saveSession(response))
-    );
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}/login`, data)
+      .pipe(tap((response) => this.saveSession(response)));
   }
 
   private saveSession(response: AuthResponse): void {
     localStorage.setItem('token', response.accessToken);
-    localStorage.setItem('user', JSON.stringify({
-      userId: response.userId,
-      fullName: response.fullName,
-      email: response.email,
-      role: response.role
-    }));
+    localStorage.setItem(
+      'user',
+      JSON.stringify({
+        userId: response.userId,
+        fullName: response.fullName,
+        email: response.email,
+        role: response.role,
+      }),
+    );
   }
 
   getToken(): string | null {
@@ -76,5 +73,6 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    localStorage.removeItem('payflow_notifications');
   }
 }

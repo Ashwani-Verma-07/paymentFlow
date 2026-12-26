@@ -2,9 +2,19 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-
+import { NotificationService } from '../../core/services/notification';
 import { WalletService, Wallet } from '../../core/services/wallet';
 import { PaymentService, CreatePaymentRequest, PaymentResponse } from '../../core/services/payment';
+
+interface Recipient {
+  userId: string;
+  fullName: string;
+  email: string;
+  walletId: string;
+  walletNumber: string;
+  walletType: string;
+  currency: string;
+}
 
 @Component({
   selector: 'app-transfer',
@@ -26,6 +36,9 @@ export class TransferComponent implements OnInit {
   destinationWalletId = '';
   amount: number | null = 0.01;
   description = '';
+  recipientEmail = '';
+  recipient: Recipient | null = null;
+  lookingUpRecipient = false;
 
   paymentResult: PaymentResponse | null = null;
 
@@ -38,7 +51,8 @@ export class TransferComponent implements OnInit {
   constructor(
     private walletService: WalletService,
     private paymentService: PaymentService,
-    private cdr : ChangeDetectorRef,
+    private cdr: ChangeDetectorRef,
+    private notificationService: NotificationService,
   ) {}
 
   ngOnInit(): void {
@@ -85,8 +99,8 @@ export class TransferComponent implements OnInit {
       return false;
     }
 
-    if (!this.destinationWalletId.trim()) {
-      this.errorMessage = 'Please enter the destination wallet ID.';
+    if (!this.recipient || !this.destinationWalletId.trim()) {
+      this.errorMessage = 'Please find and select a valid recipient.';
       return false;
     }
 
@@ -195,6 +209,7 @@ export class TransferComponent implements OnInit {
         } else {
           this.successMessage = `Payment status: ${response.status}`;
         }
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Transfer failed:', error);
@@ -208,6 +223,7 @@ export class TransferComponent implements OnInit {
 
         // Keep the original request and idempotency key.
         // Do not generate a new key for this retry.
+        this.cdr.detectChanges();
       },
     });
   }
@@ -222,6 +238,9 @@ export class TransferComponent implements OnInit {
     this.destinationWalletId = '';
     this.amount = 0.01;
     this.description = '';
+
+    this.recipientEmail = '';
+    this.recipient = null;
 
     this.errorMessage = '';
     this.successMessage = '';
@@ -250,5 +269,42 @@ export class TransferComponent implements OnInit {
       default:
         return 'status-default';
     }
+  }
+
+  lookupRecipient(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.recipient = null;
+    this.destinationWalletId = '';
+
+    if (!this.recipientEmail.trim()) {
+      this.errorMessage = 'Please enter recipient email.';
+      return;
+    }
+
+    this.lookingUpRecipient = true;
+
+    this.paymentService.lookupRecipient(this.recipientEmail.trim()).subscribe({
+      next: (response) => {
+        this.recipient = response;
+        this.destinationWalletId = response.walletId;
+
+        this.lookingUpRecipient = false;
+        this.cdr.detectChanges();
+        console.log(response);
+      },
+      error: (error) => {
+        console.error('Recipient lookup failed:', error);
+
+        this.errorMessage =
+          error.error?.message || 'Recipient not found or does not have an active wallet.';
+
+        this.recipient = null;
+        this.destinationWalletId = '';
+        this.lookingUpRecipient = false;
+
+        this.cdr.detectChanges();
+      },
+    });
   }
 }
