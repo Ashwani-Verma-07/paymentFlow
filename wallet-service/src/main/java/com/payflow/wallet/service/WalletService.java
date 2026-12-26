@@ -50,26 +50,33 @@ public class WalletService {
         // Validate the wallet type against the
         // authenticated user's role.
 
-        if (userRole.equals("CUSTOMER")
-                && walletType != WalletType.PERSONAL) {
+        switch (userRole.trim().toUpperCase()) {
 
-            throw new IllegalArgumentException(
-                    "Customers can create personal wallets only"
-            );
-        }
+            case "CUSTOMER" -> {
+                if (walletType != WalletType.PERSONAL) {
+                    throw new IllegalArgumentException(
+                            "Customers can create personal wallets only"
+                    );
+                }
+            }
 
-        if (userRole.equals("ORGANIZATION")
-                && walletType != WalletType.ORGANIZATION) {
+            case "VENDOR" -> {
+                if (walletType != WalletType.VENDOR) {
+                    throw new IllegalArgumentException(
+                            "Vendors can create vendor wallets only"
+                    );
+                }
+            }
 
-            throw new IllegalArgumentException(
-                    "Organizations can create organization wallets only"
-            );
-        }
+            case "ORGANIZATION" -> {
+                if (walletType != WalletType.ORGANIZATION) {
+                    throw new IllegalArgumentException(
+                            "Organizations can create organization wallets only"
+                    );
+                }
+            }
 
-        if (!userRole.equals("CUSTOMER")
-                && !userRole.equals("ORGANIZATION")) {
-
-            throw new IllegalArgumentException(
+            default -> throw new IllegalArgumentException(
                     "This role cannot create wallets"
             );
         }
@@ -341,5 +348,35 @@ public class WalletService {
                 transfer.getAmount(),
                 transfer.getCurrency()
         );
+    }
+
+    public RecipientWalletResponse getRecipientWallet(String userId) {
+
+        return walletRepository.findByOwnerUserId(userId)
+                .stream()
+                .filter(wallet -> wallet.getStatus() == WalletStatus.ACTIVE)
+                .filter(wallet -> "INR".equals(wallet.getCurrency()))
+                .findFirst()
+                .map(wallet -> new RecipientWalletResponse(
+                        wallet.getId(),
+                        maskWalletNumber(wallet.getWalletNumber()),
+                        wallet.getWalletType().name(),
+                        wallet.getCurrency(),
+                        wallet.getStatus().name()
+                ))
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Recipient does not have an active wallet"
+                        )
+                );
+    }
+
+    private String maskWalletNumber(String walletNumber) {
+        if (walletNumber == null || walletNumber.length() <= 4) {
+            return "****";
+        }
+
+        return "****" + walletNumber.substring(walletNumber.length() - 4);
     }
 }

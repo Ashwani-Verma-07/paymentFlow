@@ -3,6 +3,7 @@ package com.payflow.payment.controller;
 
 import com.payflow.payment.dto.CreatePaymentRequest;
 import com.payflow.payment.dto.PaymentResponse;
+import com.payflow.payment.dto.RecipientResponse;
 import com.payflow.payment.service.PaymentService;
 
 import jakarta.validation.Valid;
@@ -82,5 +83,16 @@ public class PaymentController {
         Pageable pageable = PageRequest.of(page, size);
 
         return paymentService.getMyPayments(senderUserId, pageable);
+    }
+
+    @GetMapping("/recipients/lookup")
+    public RecipientResponse lookupRecipient(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam String email
+    ) {
+        return paymentService.lookupRecipient(
+                email,
+                jwt.getSubject()
+        );
     }
 }

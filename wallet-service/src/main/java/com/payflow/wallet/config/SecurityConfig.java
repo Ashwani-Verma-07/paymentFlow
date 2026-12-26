@@ -25,7 +25,6 @@ public class SecurityConfig {
     public JwtDecoder jwtDecoder(
             @Value("${jwt.secret}") String secret
     ) {
-
         byte[] keyBytes = Decoders.BASE64.decode(secret);
 
         SecretKey key = Keys.hmacShaKeyFor(keyBytes);
@@ -51,6 +50,9 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/api/wallets/internal/wallets/**"
+                        ).permitAll()
                         .anyRequest().authenticated()
                 )
 

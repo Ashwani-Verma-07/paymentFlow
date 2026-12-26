@@ -16,6 +16,12 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
+import com.payflow.payment.service.NotificationService;
+import com.payflow.payment.dto.RecipientResponse;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -27,19 +33,41 @@ public class PaymentService {
     private final RestClient restClient;
     private final String walletServiceBaseUrl;
     private final String internalServiceKey;
+    private final NotificationService notificationService;
+    private final String authServiceBaseUrl;
+
+    private record InternalUserResponse(
+            String userId,
+            String fullName,
+            String email,
+            String role,
+            String status
+    ) {}
+
+    private record RecipientWallet(
+            String walletId,
+            String walletNumber,
+            String walletType,
+            String currency,
+            String status
+    ) {}
 
     public PaymentService(
             PaymentRepository paymentRepository,
+            NotificationService notificationService,
             RestClient.Builder restClientBuilder,
             @Value("${wallet.service.base-url}") String walletServiceBaseUrl,
+            @Value("${auth.service.base-url}") String authServiceBaseUrl,
             @Value("${payflow.internal-service-key}") String internalServiceKey
+
     ) {
         this.paymentRepository = paymentRepository;
+        this.notificationService = notificationService;
         this.restClient = restClientBuilder.build();
         this.walletServiceBaseUrl = walletServiceBaseUrl;
+        this.authServiceBaseUrl = authServiceBaseUrl;
         this.internalServiceKey = internalServiceKey;
     }
-
     public PaymentResponse createPayment(
             String senderUserId,
             String idempotencyKey,
@@ -142,6 +170,7 @@ public class PaymentService {
             payment.setUpdatedAt(LocalDateTime.now());
 
             payment = paymentRepository.save(payment);
+            notificationService.syncPaymentNotification(payment);
 
             return PaymentResponse.from(payment);
 
@@ -160,6 +189,7 @@ public class PaymentService {
                 payment.setUpdatedAt(LocalDateTime.now());
 
                 payment = paymentRepository.save(payment);
+                notificationService.syncPaymentNotification(payment);
 
                 return PaymentResponse.from(payment);
             }
@@ -171,6 +201,7 @@ public class PaymentService {
             payment.setUpdatedAt(LocalDateTime.now());
 
             paymentRepository.save(payment);
+            notificationService.syncPaymentNotification(payment);
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
@@ -187,6 +218,7 @@ public class PaymentService {
             payment.setUpdatedAt(LocalDateTime.now());
 
             paymentRepository.save(payment);
+            notificationService.syncPaymentNotification(payment);
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
@@ -201,6 +233,7 @@ public class PaymentService {
             payment.setUpdatedAt(LocalDateTime.now());
 
             paymentRepository.save(payment);
+            notificationService.syncPaymentNotification(payment);
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
@@ -275,5 +308,96 @@ public class PaymentService {
                 );
 
         return payments.map(PaymentResponse::from);
+    }
+
+    public RecipientResponse lookupRecipient(String email, String senderUserId) {
+
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Recipient email is required"
+            );
+        }
+
+        String normalizedEmail = email.trim().toLowerCase();
+
+        try {
+            // 1. Find recipient in Auth Service
+            InternalUserResponse user = restClient.get()
+                    .uri(authServiceBaseUrl
+                                    + "/internal/users/lookup?email={email}",
+                            normalizedEmail)
+                    .header("X-Internal-Service-Key", internalServiceKey)
+                    .retrieve()
+                    .body(InternalUserResponse.class);
+
+            if (user == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recipient not found"
+                );
+            }
+
+            // 2. Prevent self-transfer
+            if (user.userId().equals(senderUserId)) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "You cannot send money to yourself"
+                );
+            }
+
+            // 3. Find recipient wallet in Wallet Service
+            RecipientWallet wallet = restClient.get()
+                    .uri(walletServiceBaseUrl
+                                    + "/api/wallets/internal/wallets/recipient/{userId}",
+                            user.userId())
+                    .header("X-Internal-Service-Key", internalServiceKey)
+                    .retrieve()
+                    .body(RecipientWallet.class);
+
+            if (wallet == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Recipient wallet not found"
+                );
+            }
+
+            // 4. Return safe recipient details
+            return new RecipientResponse(
+                    user.userId(),
+                    user.fullName(),
+                    user.email(),
+                    wallet.walletId(),
+                    wallet.walletNumber(),
+                    wallet.walletType(),
+                    wallet.currency()
+            );
+
+        } catch (HttpClientErrorException.NotFound ex) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Recipient not found or does not have an active wallet"
+            );
+        }
+        catch (HttpClientErrorException ex) {
+
+            System.out.println("Service Error Status: " + ex.getStatusCode());
+            System.out.println("Service Error Body: " + ex.getResponseBodyAsString());
+
+            throw new ResponseStatusException(
+                    ex.getStatusCode(),
+                    "Recipient lookup failed: " + ex.getResponseBodyAsString()
+            );
+        }
+        catch (RestClientException ex) {
+
+            ex.printStackTrace();
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Recipient lookup service communication failed"
+            );
+        }
     }
 }

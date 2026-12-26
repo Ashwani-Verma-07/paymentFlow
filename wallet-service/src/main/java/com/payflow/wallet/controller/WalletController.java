@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.security.MessageDigest;
 import java.util.List;
 
 @RestController
@@ -97,6 +98,24 @@ public class WalletController {
         );
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/internal/wallets/recipient/{userId}")
+    public RecipientWalletResponse getRecipientWallet(
+            @PathVariable String userId,
+            @RequestHeader("X-Internal-Service-Key") String serviceKey
+    ) {
+        if (!MessageDigest.isEqual(
+                internalServiceKey.getBytes(),
+                serviceKey.getBytes()
+        )) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Invalid service key"
+            );
+        }
+
+        return walletService.getRecipientWallet(userId);
     }
 
 }

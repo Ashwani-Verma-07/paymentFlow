@@ -42,13 +42,15 @@ public class AuthService {
         Role role;
 
         try {
-            role = Role.valueOf(
-                    request.role().trim().toUpperCase()
-            );
+            role = Role.valueOf(request.role().trim().toUpperCase());
         } catch (Exception ex) {
-            throw new IllegalArgumentException(
-                    "Invalid user role"
-            );
+            throw new IllegalArgumentException("Invalid user role");
+        }
+
+        if (role != Role.CUSTOMER
+                && role != Role.VENDOR
+                && role != Role.ORGANIZATION) {
+            throw new IllegalArgumentException("Invalid registration role");
         }
 
         // Never allow public registration as ADMIN.
