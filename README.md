@@ -51,14 +51,6 @@ The application follows a microservices architecture with three independent back
 - Idempotency keys to prevent duplicate payment requests.
 - Pessimistic database locking to handle concurrent wallet operations.
 - Transactional balance updates to maintain consistency.
-
-## 📌 Future Enhancements
-
-- Email and in-app notification improvements.
-- Payment refunds and reversal workflows.
-- Automated unit and integration testing.
-- Docker-based deployment.
-- Cloud deployment and CI/CD integration.
 - 
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/c73f9b79-b6e2-466d-8512-95b6eac8eede" />
 
@@ -69,9 +61,3 @@ The application follows a microservices architecture with three independent back
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/5537e647-c9ef-4149-94f5-fbed0a92f236" />
 
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f6caaeef-e0e3-4bab-8b9a-1f7a9581cf4a" />
-
-## 👨‍💻 Developer
-
-**Ashwani Verma**
-
-Java | Spring Boot | Angular | MySQL | Microservices
